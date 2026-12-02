@@ -1,0 +1,2010 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PlumberProvider Workforce App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Roboto', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#EFF6FF',
+              100: '#DBEAFE',
+              200: '#BFDBFE',
+              500: '#3B82F6',
+              600: '#2563EB',
+              700: '#1D4ED8',
+              800: '#1E40AF',
+              900: '#1E3A8A',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Base & Offline-Safe Fallback Styles for Native Android APK Feel */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      font-family: 'Inter', 'Roboto', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #E2E8F0;
+      color: #0F172A;
+      overflow-x: hidden;
+    }
+
+    /* Desktop centered Android APK shell vs Full-screen Mobile */
+    .apk-viewport {
+      min-height: 100dvh;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #DBEAFE 0%, #EFF6FF 50%, #CBD5E1 100%);
+      padding: 0;
+    }
+
+    .apk-shell {
+      width: 100%;
+      height: 100dvh;
+      background-color: #F8FAFC;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (min-width: 640px) {
+      .apk-viewport {
+        padding: 1.25rem;
+      }
+      .apk-shell {
+        max-width: 430px;
+        height: min(860px, 94dvh);
+        border-radius: 2.25rem;
+        border: 8px solid #1E293B;
+        box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.32), 0 0 0 1px rgba(255, 255, 255, 0.5);
+      }
+    }
+
+    /* Custom smooth scrollbar */
+    .apk-scroll {
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: #CBD5E1 transparent;
+    }
+    .apk-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .apk-scroll::-webkit-scrollbar-thumb {
+      background-color: #CBD5E1;
+      border-radius: 9999px;
+    }
+
+    /* Hide horizontal scrollbar on suggestion chips */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Subtle screen & tab entrance animations */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-view {
+      animation: fadeSlideUp 0.22s ease-out forwards;
+    }
+
+    @keyframes toastPop {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -12px) scale(0.96);
+      }
+      100% {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(1);
+      }
+    }
+    .animate-toast {
+      animation: toastPop 0.2s ease-out forwards;
+    }
+
+    /* Touch feedback */
+    .tap-scale:active {
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body>
+  <!-- Outer Responsive APK Container -->
+  <div class="apk-viewport">
+    <!-- Mobile APK Frame -->
+    <main id="app-shell" class="apk-shell" role="application" aria-label="PlumberProvider Workforce App">
+      <!-- Native Android-style Top Status Bar -->
+      <div class="bg-blue-700 text-white px-5 py-1.5 flex items-center justify-between text-[11px] font-medium select-none shrink-0">
+        <span id="status-clock">12:00 PM</span>
+        <div class="hidden sm:block w-16 h-3.5 bg-slate-900 rounded-full opacity-80"></div>
+        <div class="flex items-center gap-1.5">
+          <!-- Signal SVG -->
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M2 22h20V2L2 22z"/>
+          </svg>
+          <!-- Wifi SVG -->
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 18c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm-4.9-2.3l1.4 1.4C9.4 16.4 10.6 16 12 16s2.6.4 3.5 1.1l1.4-1.4C15.6 14.6 13.9 14 12 14s-3.6.6-4.9 1.7zm-2.8-2.8l1.4 1.4C7.3 13 9.5 12 12 12s4.7 1 6.3 2.3l1.4-1.4C17.7 11.1 15 10 12 10s-5.7 1.1-7.7 2.9z"/>
+          </svg>
+          <!-- Battery SVG -->
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4z"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Toast Notification Banner (Replaces alert/confirm) -->
+      <div id="toast-container" class="pointer-events-none fixed sm:absolute top-12 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-[380px]"></div>
+
+      <!-- Dynamic Application Root -->
+      <div id="app-root" class="flex-1 flex flex-col min-h-0 overflow-hidden"></div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         1. CONSTANTS & STORAGE LAYER
+         ===================================================================== */
+      const STORAGE_KEY = 'plumberprovider_workforce_v1';
+      const ADMIN_NAME = 'Mr. Rajkumar';
+      const ADMIN_PASS = 'plumberprovider.html';
+
+      /**
+       * Returns local today's date in YYYY-MM-DD format without UTC shift.
+       */
+      function getTodayLocal() {
+        const d = new Date();
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      }
+
+      /**
+       * Formats YYYY-MM-DD into a human-friendly local date string.
+       */
+      function formatReadableDate(dateStr) {
+        if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return dateStr || '';
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        return dt.toLocaleDateString('en-IN', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+          weekday: 'short'
+        });
+      }
+
+      /**
+       * Formats numeric amount in Indian Rupees (₹).
+       */
+      function formatINR(amount) {
+        const num = Number(amount) || 0;
+        return '₹' + num.toLocaleString('en-IN', {
+          minimumFractionDigits: num % 1 === 0 ? 0 : 2,
+          maximumFractionDigits: 2
+        });
+      }
+
+      /**
+       * Escapes HTML special characters to prevent XSS.
+       */
+      function escapeHTML(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      /**
+       * Generates a unique ID for users and salary records.
+       */
+      function generateId(prefix) {
+        return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      }
+
+      /**
+       * Loads persisted state from localStorage safely.
+       */
+      function loadStore() {
+        const defaultStore = {
+          users: [],
+          attendance: {},
+          salaries: {},
+          session: {
+            role: null,
+            userId: null
+          }
+        };
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultStore;
+          const parsed = JSON.parse(raw);
+          return {
+            users: Array.isArray(parsed.users) ? parsed.users : [],
+            attendance: parsed.attendance && typeof parsed.attendance === 'object' ? parsed.attendance : {},
+            salaries: parsed.salaries && typeof parsed.salaries === 'object' ? parsed.salaries : {},
+            session: parsed.session && typeof parsed.session === 'object'
+              ? { role: parsed.session.role || null, userId: parsed.session.userId || null }
+              : { role: null, userId: null }
+          };
+        } catch (err) {
+          console.error('Failed to read localStorage:', err);
+          return defaultStore;
+        }
+      }
+
+      /**
+       * Persists state to localStorage safely.
+       */
+      function saveStore(nextStore) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(nextStore));
+        } catch (err) {
+          console.error('Failed to write localStorage:', err);
+          showToast('Storage error: Unable to save changes.', 'error');
+        }
+      }
+
+      let store = loadStore();
+
+      /* =====================================================================
+         2. EPHEMERAL UI STATE (Tabs, Selected Date, Selected User, Chat)
+         ===================================================================== */
+      const uiState = {
+        loginTab: 'user', // 'user' | 'admin'
+        loginError: '',
+        showPassword: false,
+
+        adminTab: 'add-user', // 'add-user' | 'attendance' | 'salary' | 'remove-user'
+        attendanceDate: getTodayLocal(),
+        selectedSalaryUserId: null,
+        salaryEntryDate: getTodayLocal(),
+
+        userTab: 'attendance', // 'attendance' | 'salary' | 'chatbot'
+        chatHistories: {} // keyed by userId -> [{ sender: 'bot'|'user', text: string, time: string }]
+      };
+
+      /* =====================================================================
+         3. TOAST NOTIFICATION SYSTEM & LIVE CLOCK
+         ===================================================================== */
+      let toastTimeout = null;
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+
+        const styles = {
+          success: 'bg-emerald-600 text-white border-emerald-500',
+          error: 'bg-red-600 text-white border-red-500',
+          info: 'bg-blue-700 text-white border-blue-600'
+        };
+        const icons = {
+          success: `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`,
+          error: `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M12 3a9 9 0 110 18 9 9 0 010-18z"/></svg>`,
+          info: `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 100 20 10 10 0 000-20z"/></svg>`
+        };
+
+        container.innerHTML = `
+          <div class="animate-toast flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-lg border text-xs font-semibold ${styles[type] || styles.info}">
+            ${icons[type] || icons.info}
+            <span class="leading-snug">${escapeHTML(message)}</span>
+          </div>
+        `;
+
+        if (toastTimeout) clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          if (container) container.innerHTML = '';
+        }, 3000);
+      }
+
+      function updateStatusClock() {
+        const el = document.getElementById('status-clock');
+        if (!el) return;
+        const now = new Date();
+        el.textContent = now.toLocaleTimeString('en-US', {
+          hour: 'numeric',
+          minute: '2-digit',
+          hour12: true
+        });
+      }
+      updateStatusClock();
+      setInterval(updateStatusClock, 15000);
+
+      /* =====================================================================
+         4. DATA QUERY HELPERS
+         ===================================================================== */
+      function getActiveUsers() {
+        return store.users.filter(u => !u.isRemoved);
+      }
+
+      function getSignedInActiveUsers() {
+        return store.users.filter(u => !u.isRemoved && u.hasSignedIn === true);
+      }
+
+      function getUserById(userId) {
+        return store.users.find(u => u.id === userId) || null;
+      }
+
+      function getUserAttendanceList(userId) {
+        const map = store.attendance[userId] || {};
+        return Object.entries(map)
+          .map(([date, status]) => ({ date, status }))
+          .sort((a, b) => b.date.localeCompare(a.date));
+      }
+
+      function getUserAttendanceStats(userId) {
+        const list = getUserAttendanceList(userId);
+        let present = 0;
+        let absent = 0;
+        for (const item of list) {
+          if (item.status === 'P') present++;
+          else if (item.status === 'A') absent++;
+        }
+        const total = present + absent;
+        const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
+        return { present, absent, total, percentage, list };
+      }
+
+      function getUserSalaries(userId) {
+        const records = Array.isArray(store.salaries[userId]) ? store.salaries[userId] : [];
+        return [...records].sort((a, b) => {
+          const dateCmp = b.date.localeCompare(a.date);
+          if (dateCmp !== 0) return dateCmp;
+          return (b.recordedAt || '').localeCompare(a.recordedAt || '');
+        });
+      }
+
+      function getUserTotalSalary(userId) {
+        const records = getUserSalaries(userId);
+        return records.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+      }
+
+      function getOverallTotalSalary() {
+        const activeIds = new Set(getActiveUsers().map(u => u.id));
+        let grandTotal = 0;
+        for (const [uid, records] of Object.entries(store.salaries)) {
+          if (!activeIds.has(uid) || !Array.isArray(records)) continue;
+          for (const rec of records) {
+            grandTotal += Number(rec.amount) || 0;
+          }
+        }
+        return grandTotal;
+      }
+
+      /* =====================================================================
+         5. NATURAL LANGUAGE ENQUIRY CHATBOT ENGINE (USER DASHBOARD)
+         ===================================================================== */
+      function getTimeStamp() {
+        return new Date().toLocaleTimeString('en-US', {
+          hour: 'numeric',
+          minute: '2-digit',
+          hour12: true
+        });
+      }
+
+      function ensureChatInitialized(user) {
+        if (!uiState.chatHistories[user.id]) {
+          uiState.chatHistories[user.id] = [
+            {
+              sender: 'bot',
+              text: `Namaste ${user.name}! 👋 I am your PlumberProvider Workforce Assistant. Ask me anything about your salary records, total paid amount, present days, or absent dates.`,
+              time: getTimeStamp()
+            }
+          ];
+        }
+      }
+
+      function generateBotReply(user, rawQuery) {
+        const q = rawQuery.trim().toLowerCase();
+        const attStats = getUserAttendanceStats(user.id);
+        const salaries = getUserSalaries(user.id);
+        const totalPaid = getUserTotalSalary(user.id);
+
+        // 1. Check for specific YYYY-MM-DD date or "today" / "yesterday"
+        let targetDate = null;
+        const isoMatch = q.match(/\b(\d{4}-\d{2}-\d{2})\b/);
+        if (isoMatch) {
+          targetDate = isoMatch[1];
+        } else if (/\btoday\b/.test(q)) {
+          targetDate = getTodayLocal();
+        } else if (/\byesterday\b/.test(q)) {
+          const d = new Date();
+          d.setDate(d.getDate() - 1);
+          targetDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        if (targetDate) {
+          const attStatus = (store.attendance[user.id] || {})[targetDate];
+          const daySalaries = salaries.filter(s => s.date === targetDate);
+          const readable = formatReadableDate(targetDate);
+
+          const attLine = attStatus === 'P'
+            ? 'Attendance: Marked Present (P).'
+            : attStatus === 'A'
+              ? 'Attendance: Marked Absent (A).'
+              : 'Attendance: No attendance marked on this date.';
+
+          const salLine = daySalaries.length > 0
+            ? `Salary: Received ${formatINR(daySalaries.reduce((s, r) => s + Number(r.amount), 0))} (${daySalaries.length} payment${daySalaries.length > 1 ? 's' : ''}).`
+            : 'Salary: No salary payment recorded on this date.';
+
+          return `📅 Record for ${readable}:\n• ${attLine}\n• ${salLine}`;
+        }
+
+        // 2. Full summary / overview / report
+        if (/\b(summary|overview|report|all details|everything|status)\b/.test(q)) {
+          const latestPay = salaries[0];
+          const latestPayText = latestPay
+            ? `${formatINR(latestPay.amount)} on ${formatReadableDate(latestPay.date)}`
+            : 'None recorded yet';
+          return `📊 Full Summary for ${user.name}:\n• Total Salary Paid: ${formatINR(totalPaid)} (${salaries.length} payment${salaries.length === 1 ? '' : 's'})\n• Latest Payment: ${latestPayText}\n• Present Days (P): ${attStats.present}\n• Absent Days (A): ${attStats.absent}\n• Attendance Rate: ${attStats.percentage}%`;
+        }
+
+        // 3. Last / recent / latest salary payment
+        if (/\b(last|latest|recent|previous)\b/.test(q) && /\b(salary|pay|paid|payment|amount|money)\b/.test(q)) {
+          if (salaries.length === 0) {
+            return `You do not have any salary payments recorded yet. Your current Total Salary Paid is ${formatINR(0)}.`;
+          }
+          const latest = salaries[0];
+          return `💳 Your latest salary payment was ${formatINR(latest.amount)} on ${formatReadableDate(latest.date)}. Your overall total salary paid is ${formatINR(totalPaid)}.`;
+        }
+
+        // 4. Salary history / list of payments
+        if (/\b(history|list|all|records|transactions|dates)\b/.test(q) && /\b(salary|pay|paid|payment|payments|earnings)\b/.test(q)) {
+          if (salaries.length === 0) {
+            return `No salary payments have been recorded for your account yet.`;
+          }
+          const lines = salaries.slice(0, 6).map((s, idx) => `${idx + 1}. ${formatReadableDate(s.date)} — ${formatINR(s.amount)}`);
+          const extra = salaries.length > 6 ? `\n...and ${salaries.length - 6} earlier payment(s).` : '';
+          return `🧾 Salary Payment History (Total: ${formatINR(totalPaid)}):\n${lines.join('\n')}${extra}`;
+        }
+
+        // 5. Total salary / general salary enquiry
+        if (/\b(salary|salaries|pay|paid|payment|payments|money|earnings|income|wage|wages|rupees|rs|₹)\b/.test(q)) {
+          if (salaries.length === 0) {
+            return `💰 Your Total Salary Paid is currently ${formatINR(0)}. Once Mr. Rajkumar records a salary payment for you, it will appear here immediately.`;
+          }
+          const latest = salaries[0];
+          return `💰 Total Salary Paid to ${user.name}: ${formatINR(totalPaid)} across ${salaries.length} payment${salaries.length === 1 ? '' : 's'}.\nMost recent payment: ${formatINR(latest.amount)} on ${formatReadableDate(latest.date)}.`;
+        }
+
+        // 6. Absent days enquiry
+        if (/\b(absent|absents|absence|leave|leaves|missed|off)\b/.test(q)) {
+          const absentDates = attStats.list.filter(item => item.status === 'A').map(item => formatReadableDate(item.date));
+          if (absentDates.length === 0) {
+            return `✅ Great job, ${user.name}! You have 0 Absent (A) days recorded out of ${attStats.total} marked day(s).`;
+          }
+          const shown = absentDates.slice(0, 6).join(', ');
+          const more = absentDates.length > 6 ? ` (+${absentDates.length - 6} more)` : '';
+          return `📌 You have ${attStats.absent} Absent (A) day${attStats.absent === 1 ? '' : 's'} recorded:\n${shown}${more}.`;
+        }
+
+        // 7. Present days enquiry
+        if (/\b(present|worked|working|days|count)\b/.test(q)) {
+          if (attStats.present === 0) {
+            return `📋 You currently have 0 Present (P) days marked (${attStats.total} total attendance records).`;
+          }
+          const recentPresent = attStats.list
+            .filter(item => item.status === 'P')
+            .slice(0, 4)
+            .map(item => formatReadableDate(item.date))
+            .join(', ');
+          return `✅ You have been marked Present (P) for ${attStats.present} day${attStats.present === 1 ? '' : 's'} (${attStats.percentage}% attendance rate).\nRecent present dates: ${recentPresent}.`;
+        }
+
+        // 8. General attendance / percentage enquiry
+        if (/\b(attendance|percent|percentage|rate|track)\b/.test(q)) {
+          if (attStats.total === 0) {
+            return `📋 No attendance records have been marked for you yet.`;
+          }
+          return `📋 Attendance Overview for ${user.name}:\n• Present (P): ${attStats.present} day${attStats.present === 1 ? '' : 's'}\n• Absent (A): ${attStats.absent} day${attStats.absent === 1 ? '' : 's'}\n• Attendance Rate: ${attStats.percentage}%`;
+        }
+
+        // 9. Greetings / polite fallback
+        if (/\b(hi|hello|hey|namaste|thanks|thank you|help)\b/.test(q)) {
+          return `Hello ${user.name}! You can ask me questions like:\n• "Total salary paid?"\n• "Last salary payment?"\n• "Total days present?"\n• "Any absent days?"\n• "Full summary"`;
+        }
+
+        return `I can help with your Attendance and Salary enquiries! Try asking:\n• "Total salary paid?"\n• "Last salary payment?"\n• "Total days present?"\n• "Any absent days?"\n• Or type a date like "${getTodayLocal()}"`;
+      }
+
+      /* =====================================================================
+         6. AUTHENTICATION & ADMIN/USER ACTIONS
+         ===================================================================== */
+      function handleLoginSubmit(e) {
+        e.preventDefault();
+        const nameInput = document.getElementById('login-name');
+        const passInput = document.getElementById('login-password');
+        const nameVal = (nameInput ? nameInput.value : '').trim();
+        const passVal = (passInput ? passInput.value : '').trim();
+
+        if (!nameVal || !passVal) {
+          uiState.loginError = 'Please enter both Name and Password.';
+          render();
+          return;
+        }
+
+        if (uiState.loginTab === 'admin') {
+          if (nameVal === ADMIN_NAME && passVal === ADMIN_PASS) {
+            uiState.loginError = '';
+            uiState.showPassword = false;
+            store.session = { role: 'admin', userId: null };
+            saveStore(store);
+            showToast('Welcome back, Mr. Rajkumar!', 'success');
+            render();
+          } else {
+            uiState.loginError = 'Invalid Admin credentials. Name must be "Mr. Rajkumar" and password must match.';
+            render();
+          }
+          return;
+        }
+
+        // User Tab Login
+        const matchedUser = store.users.find(
+          u => u.name.trim().toLowerCase() === nameVal.toLowerCase() && u.password === passVal
+        );
+
+        if (!matchedUser) {
+          uiState.loginError = 'Invalid user name or password. Please verify with Mr. Rajkumar.';
+          render();
+          return;
+        }
+
+        uiState.loginError = '';
+        uiState.showPassword = false;
+
+        if (matchedUser.isRemoved) {
+          // Keep session pointed at the removed user so the "You are removed." screen renders cleanly
+          store.session = { role: 'user', userId: matchedUser.id };
+          saveStore(store);
+          render();
+          return;
+        }
+
+        // Mark user as having signed in so they appear in Admin's Mark Attendance list
+        matchedUser.hasSignedIn = true;
+        store.session = { role: 'user', userId: matchedUser.id };
+        saveStore(store);
+        uiState.userTab = 'attendance';
+        showToast(`Signed in as ${matchedUser.name}`, 'success');
+        render();
+      }
+
+      function handleSignOut() {
+        store.session = { role: null, userId: null };
+        saveStore(store);
+        uiState.loginError = '';
+        uiState.showPassword = false;
+        showToast('Signed out successfully.', 'info');
+        render();
+      }
+
+      function handleAddUser(e) {
+        e.preventDefault();
+        const nameEl = document.getElementById('new-user-name');
+        const passEl = document.getElementById('new-user-pass');
+        const name = (nameEl ? nameEl.value : '').trim();
+        const password = (passEl ? passEl.value : '').trim();
+
+        if (!name || !password) {
+          showToast('Please enter both User Name and Password.', 'error');
+          return;
+        }
+
+        if (name.toLowerCase() === ADMIN_NAME.toLowerCase()) {
+          showToast('This name is reserved for the Administrator.', 'error');
+          return;
+        }
+
+        const duplicate = getActiveUsers().some(
+          u => u.name.trim().toLowerCase() === name.toLowerCase()
+        );
+        if (duplicate) {
+          showToast(`Active user "${name}" already exists.`, 'error');
+          return;
+        }
+
+        const newUser = {
+          id: generateId('usr'),
+          name,
+          password,
+          hasSignedIn: false,
+          isRemoved: false,
+          createdAt: new Date().toISOString()
+        };
+
+        store.users.push(newUser);
+        saveStore(store);
+        showToast(`User "${name}" added! They can now sign in.`, 'success');
+        render();
+      }
+
+      function handleMarkAttendance(userId, status) {
+        const user = getUserById(userId);
+        if (!user || user.isRemoved) return;
+        const date = uiState.attendanceDate || getTodayLocal();
+
+        if (!store.attendance[userId]) {
+          store.attendance[userId] = {};
+        }
+        store.attendance[userId][date] = status;
+        saveStore(store);
+
+        const label = status === 'P' ? 'Present (P)' : 'Absent (A)';
+        showToast(`Saved: ${user.name} marked ${label}`, status === 'P' ? 'success' : 'info');
+        render();
+      }
+
+      function handleSaveSalaryRecord(e) {
+        e.preventDefault();
+        const userId = uiState.selectedSalaryUserId;
+        const user = getUserById(userId);
+        if (!user || user.isRemoved) {
+          showToast('Please select a valid user first.', 'error');
+          return;
+        }
+
+        const dateEl = document.getElementById('salary-date-input');
+        const amountEl = document.getElementById('salary-amount-input');
+        const dateVal = (dateEl ? dateEl.value : '').trim();
+        const amountVal = parseFloat(amountEl ? amountEl.value : '');
+
+        if (!dateVal) {
+          showToast('Please enter a valid payment date.', 'error');
+          return;
+        }
+        if (isNaN(amountVal) || amountVal <= 0) {
+          showToast('Please enter a salary amount greater than ₹0.', 'error');
+          return;
+        }
+
+        if (!Array.isArray(store.salaries[userId])) {
+          store.salaries[userId] = [];
+        }
+
+        store.salaries[userId].push({
+          id: generateId('sal'),
+          date: dateVal,
+          amount: Math.round(amountVal * 100) / 100,
+          recordedAt: new Date().toISOString()
+        });
+
+        uiState.salaryEntryDate = dateVal;
+        saveStore(store);
+        showToast(`Recorded ${formatINR(amountVal)} salary for ${user.name}`, 'success');
+        render();
+      }
+
+      function handleRemoveUser(userId) {
+        const user = getUserById(userId);
+        if (!user || user.isRemoved) return;
+
+        user.isRemoved = true;
+        if (uiState.selectedSalaryUserId === userId) {
+          uiState.selectedSalaryUserId = null;
+        }
+        saveStore(store);
+        showToast(`${user.name} has been removed.`, 'info');
+        render();
+      }
+
+      function handleSendChat(user, messageText) {
+        const trimmed = (messageText || '').trim();
+        if (!trimmed) return;
+
+        ensureChatInitialized(user);
+        uiState.chatHistories[user.id].push({
+          sender: 'user',
+          text: trimmed,
+          time: getTimeStamp()
+        });
+
+        const reply = generateBotReply(user, trimmed);
+        uiState.chatHistories[user.id].push({
+          sender: 'bot',
+          text: reply,
+          time: getTimeStamp()
+        });
+
+        render();
+        // Scroll chat feed to bottom smoothly
+        requestAnimationFrame(() => {
+          const feed = document.getElementById('chat-messages-feed');
+          if (feed) feed.scrollTop = feed.scrollHeight;
+        });
+      }
+
+      /* =====================================================================
+         7. VIEW RENDERERS (LOGIN, ADMIN DASHBOARD, USER DASHBOARD, REMOVED)
+         ===================================================================== */
+
+      /**
+       * SCREEN 1: Login Page with User and Admin Tabs
+       */
+      function renderLoginScreen() {
+        const isAdmin = uiState.loginTab === 'admin';
+        return `
+          <div class="flex-1 flex flex-col bg-gradient-to-b from-blue-600 via-blue-600 to-slate-50 apk-scroll">
+            <!-- Top App Branding Hero -->
+            <div class="px-6 pt-7 pb-8 text-white text-center shrink-0">
+              <div class="w-16 h-16 mx-auto mb-3.5 rounded-2xl bg-white/15 backdrop-blur-sm border border-white/25 flex items-center justify-center shadow-lg">
+                <!-- Plumbing Wrench & Drop SVG Icon -->
+                <svg class="w-9 h-9 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/>
+                </svg>
+              </div>
+              <h1 class="text-xl font-bold tracking-tight">PlumberProvider Workforce App</h1>
+              <p class="text-blue-100 text-xs mt-1 font-medium">Attendance &amp; Payroll Management Portal</p>
+            </div>
+
+            <!-- Login Card -->
+            <div class="flex-1 bg-slate-50 rounded-t-3xl px-5 pt-6 pb-8 shadow-2xl animate-view">
+              <!-- Prominent Touch Tabs: User | Admin -->
+              <div class="grid grid-cols-2 gap-1.5 p-1.5 bg-blue-100/80 rounded-2xl mb-6" role="tablist" aria-label="Login Role Tabs">
+                <button
+                  type="button"
+                  id="tab-btn-user"
+                  role="tab"
+                  aria-selected="${!isAdmin}"
+                  class="min-h-[46px] rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 tap-scale ${
+                    !isAdmin
+                      ? 'bg-blue-600 text-white shadow-md'
+                      : 'text-blue-800 hover:bg-white/60'
+                  }"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                  </svg>
+                  <span>User</span>
+                </button>
+                <button
+                  type="button"
+                  id="tab-btn-admin"
+                  role="tab"
+                  aria-selected="${isAdmin}"
+                  class="min-h-[46px] rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 tap-scale ${
+                    isAdmin
+                      ? 'bg-blue-600 text-white shadow-md'
+                      : 'text-blue-800 hover:bg-white/60'
+                  }"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                  </svg>
+                  <span>Admin</span>
+                </button>
+              </div>
+
+              <!-- Role Helper Banner -->
+              <div class="mb-5 p-3.5 rounded-2xl bg-blue-50 border border-blue-100 flex items-start gap-3">
+                <div class="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 100 20 10 10 0 000-20z"/>
+                  </svg>
+                </div>
+                <div>
+                  <h2 class="text-xs font-bold text-blue-900">
+                    ${isAdmin ? 'Administrator Sign In' : 'Workforce Staff Sign In'}
+                  </h2>
+                  <p class="text-[11px] text-blue-700 mt-0.5 leading-relaxed">
+                    ${
+                      isAdmin
+                        ? 'Enter authorized Admin Name and Password to manage staff, attendance, and salary records.'
+                        : 'Sign in using the Name and Password assigned to you by Mr. Rajkumar.'
+                    }
+                  </p>
+                </div>
+              </div>
+
+              <!-- Error Alert Box -->
+              ${
+                uiState.loginError
+                  ? `<div class="mb-4 p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold flex items-start gap-2.5" role="alert">
+                      <svg class="w-4 h-4 shrink-0 mt-0.5 text-red-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                      </svg>
+                      <span>${escapeHTML(uiState.loginError)}</span>
+                    </div>`
+                  : ''
+              }
+
+              <!-- Login Form -->
+              <form id="login-form" class="space-y-4" novalidate>
+                <div>
+                  <label for="login-name" class="block text-xs font-bold text-slate-700 mb-1.5">
+                    ${isAdmin ? 'Admin Name' : 'User Name'}
+                  </label>
+                  <div class="relative">
+                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 pointer-events-none">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                      </svg>
+                    </span>
+                    <input
+                      id="login-name"
+                      type="text"
+                      autocomplete="off"
+                      placeholder="${isAdmin ? 'Enter Admin Name' : 'Enter your registered name'}"
+                      class="w-full min-h-[48px] pl-10 pr-4 rounded-xl bg-white border border-slate-200 text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label for="login-password" class="block text-xs font-bold text-slate-700 mb-1.5">
+                    Password
+                  </label>
+                  <div class="relative">
+                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 pointer-events-none">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                      </svg>
+                    </span>
+                    <input
+                      id="login-password"
+                      type="${uiState.showPassword ? 'text' : 'password'}"
+                      autocomplete="off"
+                      placeholder="Enter password"
+                      class="w-full min-h-[48px] pl-10 pr-12 rounded-xl bg-white border border-slate-200 text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition"
+                      required
+                    />
+                    <button
+                      type="button"
+                      id="toggle-login-pass"
+                      aria-label="Toggle password visibility"
+                      class="absolute inset-y-0 right-0 px-3.5 flex items-center text-slate-400 hover:text-blue-600"
+                    >
+                      ${
+                        uiState.showPassword
+                          ? `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>`
+                          : `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>`
+                      }
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  class="w-full min-h-[50px] mt-2 rounded-2xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold text-sm shadow-lg shadow-blue-600/25 transition-all flex items-center justify-center gap-2 tap-scale"
+                >
+                  <span>Sign In as ${isAdmin ? 'Admin' : 'User'}</span>
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+                  </svg>
+                </button>
+              </form>
+
+              <p class="text-center text-[11px] text-slate-400 mt-6">
+                Offline-Ready Local Storage Sync &bull; PlumberProvider
+              </p>
+            </div>
+          </div>
+        `;
+      }
+
+      /**
+       * SCREEN 2: Admin Dashboard (4 Tabs)
+       */
+      function renderAdminDashboard() {
+        const activeTab = uiState.adminTab;
+        let tabBodyHTML = '';
+
+        if (activeTab === 'add-user') {
+          const activeUsers = getActiveUsers();
+          tabBodyHTML = `
+            <div class="space-y-5 animate-view">
+              <!-- Add User Form Card -->
+              <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+                <div class="flex items-center gap-2.5 mb-3.5">
+                  <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
+                    </svg>
+                  </div>
+                  <div>
+                    <h2 class="text-sm font-bold text-slate-900">Add User</h2>
+                    <p class="text-[11px] text-slate-500">Create login credentials for workforce staff</p>
+                  </div>
+                </div>
+
+                <form id="add-user-form" class="space-y-3.5" novalidate>
+                  <div>
+                    <label for="new-user-name" class="block text-xs font-bold text-slate-700 mb-1">User Name</label>
+                    <input
+                      id="new-user-name"
+                      type="text"
+                      autocomplete="off"
+                      placeholder="e.g. Ramesh Kumar"
+                      class="w-full min-h-[46px] px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label for="new-user-pass" class="block text-xs font-bold text-slate-700 mb-1">Password</label>
+                    <input
+                      id="new-user-pass"
+                      type="text"
+                      autocomplete="off"
+                      placeholder="Set user login password"
+                      class="w-full min-h-[46px] px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                      required
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    class="w-full min-h-[46px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md shadow-blue-600/20 transition flex items-center justify-center gap-2 tap-scale"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                    </svg>
+                    <span>Add User</span>
+                  </button>
+                </form>
+              </section>
+
+              <!-- Active Users Directory -->
+              <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+                <div class="flex items-center justify-between mb-3">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    Active Registered Users (${activeUsers.length})
+                  </h3>
+                </div>
+
+                ${
+                  activeUsers.length === 0
+                    ? `<div class="text-center py-6 px-3 rounded-xl bg-slate-50 border border-dashed border-slate-200">
+                        <p class="text-xs font-semibold text-slate-600">No users added yet</p>
+                        <p class="text-[11px] text-slate-400 mt-1">Use the form above to register your first staff member.</p>
+                      </div>`
+                    : `<div class="space-y-2.5">
+                        ${activeUsers
+                          .map(
+                            u => `
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-2.5">
+                              <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="w-9 h-9 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                                  ${escapeHTML(u.name.charAt(0).toUpperCase())}
+                                </div>
+                                <div class="min-w-0">
+                                  <p class="text-sm font-bold text-slate-900 truncate">${escapeHTML(u.name)}</p>
+                                  <p class="text-[11px] text-slate-500 truncate">Pass: <span class="font-mono text-slate-700">${escapeHTML(u.password)}</span></p>
+                                </div>
+                              </div>
+                              <span class="px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 ${
+                                u.hasSignedIn
+                                  ? 'bg-emerald-100 text-emerald-700'
+                                  : 'bg-amber-100 text-amber-700'
+                              }">
+                                ${u.hasSignedIn ? 'Signed In' : 'Awaiting Sign-In'}
+                              </span>
+                            </div>
+                          `
+                          )
+                          .join('')}
+                      </div>`
+                }
+              </section>
+            </div>
+          `;
+        } else if (activeTab === 'attendance') {
+          const signedInUsers = getSignedInActiveUsers();
+          const selectedDate = uiState.attendanceDate || getTodayLocal();
+
+          tabBodyHTML = `
+            <div class="space-y-4 animate-view">
+              <!-- Date Selector Card -->
+              <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+                <div class="flex items-center justify-between gap-3">
+                  <div>
+                    <h2 class="text-sm font-bold text-slate-900">Mark Attendance</h2>
+                    <p class="text-[11px] text-slate-500 mt-0.5">${escapeHTML(formatReadableDate(selectedDate))}</p>
+                  </div>
+                  <div class="shrink-0">
+                    <label for="attendance-date-picker" class="sr-only">Attendance Date</label>
+                    <input
+                      id="attendance-date-picker"
+                      type="date"
+                      value="${escapeHTML(selectedDate)}"
+                      class="min-h-[42px] px-3 rounded-xl bg-blue-50 border border-blue-200 text-xs font-bold text-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    />
+                  </div>
+                </div>
+              </section>
+
+              <!-- Signed-In Users Attendance List -->
+              <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+                <div class="flex items-center justify-between mb-3">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    Signed-In Staff (${signedInUsers.length})
+                  </h3>
+                  <span class="text-[11px] font-semibold text-blue-600">Tap P or A</span>
+                </div>
+
+                ${
+                  signedInUsers.length === 0
+                    ? `<div class="text-center py-8 px-4 rounded-2xl bg-blue-50/70 border border-dashed border-blue-200">
+                        <div class="w-11 h-11 mx-auto mb-2.5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center">
+                          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                          </svg>
+                        </div>
+                        <p class="text-xs font-bold text-blue-900">No Signed-In Users Available</p>
+                        <p class="text-[11px] text-blue-700 mt-1 leading-relaxed">
+                          Users will appear here automatically once they complete their first sign-in on the User login tab.
+                        </p>
+                      </div>`
+                    : `<div class="space-y-2.5">
+                        ${signedInUsers
+                          .map(u => {
+                            const currentStatus = (store.attendance[u.id] || {})[selectedDate] || null;
+                            const isPresent = currentStatus === 'P';
+                            const isAbsent = currentStatus === 'A';
+
+                            return `
+                              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
+                                <div class="min-w-0">
+                                  <p class="text-sm font-bold text-slate-900 truncate">${escapeHTML(u.name)}</p>
+                                  <p class="text-[11px] font-semibold mt-0.5 ${
+                                    isPresent
+                                      ? 'text-emerald-600'
+                                      : isAbsent
+                                        ? 'text-red-600'
+                                        : 'text-slate-400'
+                                  }">
+                                    ${
+                                      isPresent
+                                        ? 'Marked: Present (P)'
+                                        : isAbsent
+                                          ? 'Marked: Absent (A)'
+                                          : 'Status: Not Marked'
+                                    }
+                                  </p>
+                                </div>
+
+                                <div class="flex items-center gap-2 shrink-0">
+                                  <button
+                                    type="button"
+                                    data-att-user="${escapeHTML(u.id)}"
+                                    data-att-val="P"
+                                    aria-label="Mark ${escapeHTML(u.name)} Present"
+                                    class="min-w-[50px] min-h-[46px] rounded-xl font-extrabold text-sm transition-all tap-scale border ${
+                                      isPresent
+                                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-md shadow-emerald-600/25'
+                                        : 'bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50'
+                                    }"
+                                  >
+                                    P
+                                  </button>
+                                  <button
+                                    type="button"
+                                    data-att-user="${escapeHTML(u.id)}"
+                                    data-att-val="A"
+                                    aria-label="Mark ${escapeHTML(u.name)} Absent"
+                                    class="min-w-[50px] min-h-[46px] rounded-xl font-extrabold text-sm transition-all tap-scale border ${
+                                      isAbsent
+                                        ? 'bg-red-600 text-white border-red-600 shadow-md shadow-red-600/25'
+                                        : 'bg-white text-red-700 border-red-200 hover:bg-red-50'
+                                    }"
+                                  >
+                                    A
+                                  </button>
+                                </div>
+                              </div>
+                            `;
+                          })
+                          .join('')}
+                      </div>`
+                }
+              </section>
+            </div>
+          `;
+        } else if (activeTab === 'salary') {
+          const activeUsers = getActiveUsers();
+          const grandTotalPaid = getOverallTotalSalary();
+          const selectedUser = uiState.selectedSalaryUserId ? getUserById(uiState.selectedSalaryUserId) : null;
+          const validSelectedUser = selectedUser && !selectedUser.isRemoved ? selectedUser : null;
+
+          let userSalaryPanelHTML = '';
+          if (validSelectedUser) {
+            const userTotalPaid = getUserTotalSalary(validSelectedUser.id);
+            const userSalaryRecords = getUserSalaries(validSelectedUser.id);
+
+            userSalaryPanelHTML = `
+              <section id="salary-entry-panel" class="bg-white rounded-2xl p-4 shadow-md border-2 border-blue-600/30 space-y-4 animate-view">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <div>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600">Selected Staff</span>
+                    <h3 class="text-base font-extrabold text-slate-900">${escapeHTML(validSelectedUser.name)}</h3>
+                  </div>
+                  <button
+                    type="button"
+                    id="close-salary-panel-btn"
+                    class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold"
+                  >
+                    Close
+                  </button>
+                </div>
+
+                <!-- Read-Only Total Paid to Selected User -->
+                <div class="p-3.5 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-between">
+                  <div>
+                    <p class="text-[11px] font-bold text-blue-800">Total Paid to ${escapeHTML(validSelectedUser.name)}</p>
+                    <p class="text-[10px] text-blue-600 mt-0.5 flex items-center gap-1">
+                      <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                      </svg>
+                      <span>View-only calculated total</span>
+                    </p>
+                  </div>
+                  <div class="text-lg font-extrabold text-blue-900 select-all" aria-readonly="true">
+                    ${escapeHTML(formatINR(userTotalPaid))}
+                  </div>
+                </div>
+
+                <!-- Enter Date & Amount Form -->
+                <form id="salary-record-form" class="space-y-3" novalidate>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label for="salary-date-input" class="block text-xs font-bold text-slate-700 mb-1">
+                        Enter Date
+                      </label>
+                      <input
+                        id="salary-date-input"
+                        type="date"
+                        value="${escapeHTML(uiState.salaryEntryDate || getTodayLocal())}"
+                        class="w-full min-h-[46px] px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label for="salary-amount-input" class="block text-xs font-bold text-slate-700 mb-1">
+                        Enter Salary Paid (₹)
+                      </label>
+                      <input
+                        id="salary-amount-input"
+                        type="number"
+                        min="1"
+                        step="any"
+                        inputmode="decimal"
+                        placeholder="e.g. 800"
+                        class="w-full min-h-[46px] px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                        required
+                      />
+                    </div>
+                  </div>
+                  <button
+                    type="submit"
+                    class="w-full min-h-[46px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md shadow-blue-600/20 transition flex items-center justify-center gap-2 tap-scale"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    <span>Save Salary Record</span>
+                  </button>
+                </form>
+
+                <!-- Chronological Salary Entries for Selected User -->
+                <div>
+                  <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+                    Payment History (${userSalaryRecords.length})
+                  </h4>
+                  ${
+                    userSalaryRecords.length === 0
+                      ? `<p class="text-xs text-slate-400 bg-slate-50 rounded-xl p-3 text-center border border-dashed border-slate-200">
+                          No salary payments recorded yet for ${escapeHTML(validSelectedUser.name)}.
+                        </p>`
+                      : `<div class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                          ${userSalaryRecords
+                            .map(
+                              rec => `
+                              <div class="px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between text-xs">
+                                <span class="font-semibold text-slate-700">${escapeHTML(formatReadableDate(rec.date))}</span>
+                                <span class="font-extrabold text-emerald-700">${escapeHTML(formatINR(rec.amount))}</span>
+                              </div>
+                            `
+                            )
+                            .join('')}
+                        </div>`
+                  }
+                </div>
+              </section>
+            `;
+          }
+
+          tabBodyHTML = `
+            <div class="space-y-4 animate-view">
+              <!-- Overall Read-Only Total Paid Card -->
+              <section class="rounded-2xl p-4 bg-gradient-to-r from-blue-700 to-blue-600 text-white shadow-md">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <div class="flex items-center gap-1.5 text-blue-100 text-[11px] font-bold uppercase tracking-wider">
+                      <span>Total Paid (All Staff)</span>
+                      <span class="px-1.5 py-0.5 rounded bg-white/15 text-[9px]">Read-Only</span>
+                    </div>
+                    <p class="text-2xl font-extrabold mt-1 tracking-tight" aria-readonly="true">
+                      ${escapeHTML(formatINR(grandTotalPaid))}
+                    </p>
+                  </div>
+                  <div class="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
+                    </svg>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Selected User Salary Panel (if a user is touched) -->
+              ${userSalaryPanelHTML}
+
+              <!-- Touchable List of User Names -->
+              <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+                <div class="mb-3">
+                  <h2 class="text-sm font-bold text-slate-900">Salary - Record</h2>
+                  <p class="text-[11px] text-slate-500">Touch a user's name to enter date &amp; salary paid</p>
+                </div>
+
+                ${
+                  activeUsers.length === 0
+                    ? `<div class="text-center py-6 px-3 rounded-xl bg-slate-50 border border-dashed border-slate-200">
+                        <p class="text-xs font-semibold text-slate-600">No active users found</p>
+                        <p class="text-[11px] text-slate-400 mt-1">Add users in Tab 1 to record their salary.</p>
+                      </div>`
+                    : `<div class="space-y-2">
+                        ${activeUsers
+                          .map(u => {
+                            const isSelected = validSelectedUser && validSelectedUser.id === u.id;
+                            const uTotal = getUserTotalSalary(u.id);
+                            return `
+                              <button
+                                type="button"
+                                data-select-salary-user="${escapeHTML(u.id)}"
+                                class="w-full min-h-[52px] p-3 rounded-xl border text-left transition-all flex items-center justify-between gap-2 tap-scale ${
+                                  isSelected
+                                    ? 'bg-blue-50 border-blue-600 ring-1 ring-blue-600'
+                                    : 'bg-slate-50 hover:bg-blue-50/50 border-slate-200/80'
+                                }"
+                              >
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                  <div class="w-8 h-8 rounded-full ${
+                                    isSelected ? 'bg-blue-600 text-white' : 'bg-blue-100 text-blue-700'
+                                  } font-bold text-xs flex items-center justify-center shrink-0">
+                                    ${escapeHTML(u.name.charAt(0).toUpperCase())}
+                                  </div>
+                                  <span class="text-sm font-bold text-slate-900 truncate">${escapeHTML(u.name)}</span>
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0">
+                                  <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-extrabold text-slate-800">
+                                    ${escapeHTML(formatINR(uTotal))}
+                                  </span>
+                                  <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                                  </svg>
+                                </div>
+                              </button>
+                            `;
+                          })
+                          .join('')}
+                      </div>`
+                }
+              </section>
+            </div>
+          `;
+        } else if (activeTab === 'remove-user') {
+          const activeUsers = getActiveUsers();
+          tabBodyHTML = `
+            <div class="space-y-4 animate-view">
+              <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+                <div class="flex items-center gap-2.5 mb-3.5">
+                  <div class="w-9 h-9 rounded-xl bg-red-50 text-red-600 flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M13 7a4 4 0 11-8 0 4 4 0 018 0zM9 14a6 6 0 00-6 6v1h12v-1a6 6 0 00-6-6zM21 12h-6"/>
+                    </svg>
+                  </div>
+                  <div>
+                    <h2 class="text-sm font-bold text-slate-900">Remove User</h2>
+                    <p class="text-[11px] text-slate-500">Revoke access for a staff member</p>
+                  </div>
+                </div>
+
+                ${
+                  activeUsers.length === 0
+                    ? `<div class="text-center py-7 px-3 rounded-xl bg-slate-50 border border-dashed border-slate-200">
+                        <p class="text-xs font-semibold text-slate-600">No active users to remove</p>
+                        <p class="text-[11px] text-slate-400 mt-1">All added active users will appear here.</p>
+                      </div>`
+                    : `<div class="space-y-2.5">
+                        ${activeUsers
+                          .map(
+                            u => `
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
+                              <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="w-9 h-9 rounded-full bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0">
+                                  ${escapeHTML(u.name.charAt(0).toUpperCase())}
+                                </div>
+                                <div class="min-w-0">
+                                  <p class="text-sm font-bold text-slate-900 truncate">${escapeHTML(u.name)}</p>
+                                  <p class="text-[11px] text-slate-500">
+                                    ${u.hasSignedIn ? 'Active Signed-In User' : 'Never Signed In'}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <button
+                                type="button"
+                                data-remove-user="${escapeHTML(u.id)}"
+                                class="min-h-[42px] px-3.5 rounded-xl bg-red-600 hover:bg-red-700 active:bg-red-800 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5 shrink-0 tap-scale"
+                              >
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                </svg>
+                                <span>Remove</span>
+                              </button>
+                            </div>
+                          `
+                          )
+                          .join('')}
+                      </div>`
+                }
+              </section>
+            </div>
+          `;
+        }
+
+        const navItems = [
+          {
+            id: 'add-user',
+            label: 'Add User',
+            icon: `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>`
+          },
+          {
+            id: 'attendance',
+            label: 'Attendance',
+            icon: `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>`
+          },
+          {
+            id: 'salary',
+            label: 'Salary',
+            icon: `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`
+          },
+          {
+            id: 'remove-user',
+            label: 'Remove',
+            icon: `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7a4 4 0 11-8 0 4 4 0 018 0zM9 14a6 6 0 00-6 6v1h12v-1a6 6 0 00-6-6zM21 12h-6"/></svg>`
+          }
+        ];
+
+        return `
+          <!-- Top Admin App Bar -->
+          <header class="bg-blue-600 text-white px-4 py-3.5 shadow-md shrink-0 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-blue-200">Admin Dashboard</p>
+              <h1 class="text-base font-extrabold truncate">Welcome, Mr. Rajkumar</h1>
+            </div>
+            <button
+              type="button"
+              id="sign-out-btn"
+              class="min-h-[40px] px-3.5 rounded-xl bg-white/15 hover:bg-white/25 active:bg-white/30 border border-white/20 text-xs font-bold text-white flex items-center gap-1.5 shrink-0 tap-scale"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+              </svg>
+              <span>Sign Out</span>
+            </button>
+          </header>
+
+          <!-- Scrollable Content Body -->
+          <div class="flex-1 apk-scroll p-4 bg-slate-50">
+            ${tabBodyHTML}
+          </div>
+
+          <!-- Android Bottom 4-Tab Navigation Bar -->
+          <nav class="bg-white border-t border-slate-200 px-1.5 py-1.5 grid grid-cols-4 gap-1 shrink-0 shadow-[0_-4px_12px_rgba(15,23,42,0.04)]" aria-label="Admin Navigation">
+            ${navItems
+              .map(item => {
+                const active = activeTab === item.id;
+                return `
+                  <button
+                    type="button"
+                    data-admin-tab="${item.id}"
+                    class="min-h-[54px] rounded-xl flex flex-col items-center justify-center gap-1 transition-all tap-scale ${
+                      active
+                        ? 'bg-blue-50 text-blue-700 font-extrabold'
+                        : 'text-slate-500 hover:text-slate-800 font-semibold'
+                    }"
+                  >
+                    <div class="${active ? 'text-blue-600' : 'text-slate-400'}">${item.icon}</div>
+                    <span class="text-[11px] leading-none">${item.label}</span>
+                  </button>
+                `;
+              })
+              .join('')}
+          </nav>
+        `;
+      }
+
+      /**
+       * SCREEN 3A: Removed User Interface ("You are removed.")
+       */
+      function renderRemovedUserScreen() {
+        return `
+          <div class="flex-1 flex flex-col items-center justify-center p-6 bg-slate-50 text-center animate-view">
+            <div class="w-20 h-20 rounded-3xl bg-red-100 text-red-600 flex items-center justify-center mb-5 shadow-inner">
+              <svg class="w-10 h-10" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
+              </svg>
+            </div>
+            <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">You are removed.</h1>
+            <p class="text-xs text-slate-500 mt-2 max-w-[260px] leading-relaxed">
+              Your workforce account access has been revoked by the Administrator.
+            </p>
+            <button
+              type="button"
+              id="sign-out-btn"
+              class="mt-7 min-h-[48px] px-7 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2 tap-scale"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+              </svg>
+              <span>Sign Out</span>
+            </button>
+          </div>
+        `;
+      }
+
+      /**
+       * SCREEN 3B: Active User Dashboard (Attendance, Salary, Enquiry Bot)
+       */
+      function renderUserDashboard(user) {
+        if (!user || user.isRemoved) {
+          return renderRemovedUserScreen();
+        }
+
+        const activeTab = uiState.userTab;
+        let contentHTML = '';
+
+        if (activeTab === 'attendance') {
+          const stats = getUserAttendanceStats(user.id);
+          contentHTML = `
+            <div class="space-y-4 animate-view">
+              <!-- Summary Cards -->
+              <section class="grid grid-cols-3 gap-2.5">
+                <div class="bg-white rounded-2xl p-3 border border-emerald-200/80 shadow-sm text-center">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Present (P)</span>
+                  <p class="text-2xl font-extrabold text-emerald-600 mt-1">${stats.present}</p>
+                </div>
+                <div class="bg-white rounded-2xl p-3 border border-red-200/80 shadow-sm text-center">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-red-700">Absent (A)</span>
+                  <p class="text-2xl font-extrabold text-red-600 mt-1">${stats.absent}</p>
+                </div>
+                <div class="bg-white rounded-2xl p-3 border border-blue-200/80 shadow-sm text-center">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-blue-700">Rate</span>
+                  <p class="text-2xl font-extrabold text-blue-600 mt-1">${stats.percentage}%</p>
+                </div>
+              </section>
+
+              <!-- View-Only Chronological Attendance List -->
+              <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+                <div class="flex items-center justify-between mb-3">
+                  <div>
+                    <h2 class="text-sm font-bold text-slate-900">My Attendance Record</h2>
+                    <p class="text-[11px] text-slate-500">View-only daily attendance log</p>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-md bg-slate-100 text-[10px] font-bold text-slate-500">
+                    Read-Only
+                  </span>
+                </div>
+
+                ${
+                  stats.list.length === 0
+                    ? `<div class="text-center py-8 px-4 rounded-xl bg-slate-50 border border-dashed border-slate-200">
+                        <p class="text-xs font-bold text-slate-600">No Attendance Marked Yet</p>
+                        <p class="text-[11px] text-slate-400 mt-1">Your daily Present/Absent records will appear here once marked by Mr. Rajkumar.</p>
+                      </div>`
+                    : `<div class="space-y-2">
+                        ${stats.list
+                          .map(item => {
+                            const isP = item.status === 'P';
+                            return `
+                              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
+                                <span class="text-xs font-bold text-slate-800">${escapeHTML(formatReadableDate(item.date))}</span>
+                                <span class="px-3 py-1 rounded-full text-xs font-extrabold ${
+                                  isP
+                                    ? 'bg-emerald-100 text-emerald-700'
+                                    : 'bg-red-100 text-red-700'
+                                }">
+                                  ${isP ? 'Present (P)' : 'Absent (A)'}
+                                </span>
+                              </div>
+                            `;
+                          })
+                          .join('')}
+                      </div>`
+                }
+              </section>
+            </div>
+          `;
+        } else if (activeTab === 'salary') {
+          const totalSalary = getUserTotalSalary(user.id);
+          const records = getUserSalaries(user.id);
+
+          contentHTML = `
+            <div class="space-y-4 animate-view">
+              <!-- Prominent Read-Only Total Salary Card -->
+              <section class="rounded-2xl p-5 bg-gradient-to-br from-blue-700 via-blue-600 to-blue-500 text-white shadow-lg">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-blue-100">
+                      Total Salary Paid
+                    </span>
+                    <p class="text-3xl font-extrabold mt-1 tracking-tight" aria-readonly="true">
+                      ${escapeHTML(formatINR(totalSalary))}
+                    </p>
+                    <p class="text-[11px] text-blue-100 mt-1.5">
+                      ${records.length} payment${records.length === 1 ? '' : 's'} received &bull; View-Only
+                    </p>
+                  </div>
+                  <div class="w-12 h-12 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Chronological Payment List -->
+              <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+                <div class="flex items-center justify-between mb-3">
+                  <div>
+                    <h2 class="text-sm font-bold text-slate-900">Salary Payment History</h2>
+                    <p class="text-[11px] text-slate-500">Chronological record of salary received</p>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-md bg-slate-100 text-[10px] font-bold text-slate-500">
+                    Read-Only
+                  </span>
+                </div>
+
+                ${
+                  records.length === 0
+                    ? `<div class="text-center py-8 px-4 rounded-xl bg-slate-50 border border-dashed border-slate-200">
+                        <p class="text-xs font-bold text-slate-600">No Salary Payments Yet</p>
+                        <p class="text-[11px] text-slate-400 mt-1">Salary entries recorded by Mr. Rajkumar will appear here automatically.</p>
+                      </div>`
+                    : `<div class="space-y-2.5">
+                        ${records
+                          .map(
+                            rec => `
+                            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
+                              <div class="flex items-center gap-2.5">
+                                <div class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                                  </svg>
+                                </div>
+                                <div>
+                                  <p class="text-xs font-bold text-slate-900">${escapeHTML(formatReadableDate(rec.date))}</p>
+                                  <p class="text-[10px] text-slate-500">Salary Credited</p>
+                                </div>
+                              </div>
+                              <span class="text-sm font-extrabold text-emerald-700">
+                                ${escapeHTML(formatINR(rec.amount))}
+                              </span>
+                            </div>
+                          `
+                          )
+                          .join('')}
+                      </div>`
+                }
+              </section>
+            </div>
+          `;
+        } else if (activeTab === 'chatbot') {
+          ensureChatInitialized(user);
+          const messages = uiState.chatHistories[user.id] || [];
+          const suggestions = [
+            'Total salary paid?',
+            'Last salary payment?',
+            'Total days present?',
+            'Any absent days?',
+            'Full summary'
+          ];
+
+          return `
+            <!-- Top User App Bar -->
+            <header class="bg-blue-600 text-white px-4 py-3.5 shadow-md shrink-0 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-blue-200">PlumberProvider Staff</p>
+                <h1 class="text-base font-extrabold truncate">${escapeHTML(user.name)}</h1>
+              </div>
+              <button
+                type="button"
+                id="sign-out-btn"
+                class="min-h-[40px] px-3.5 rounded-xl bg-white/15 hover:bg-white/25 active:bg-white/30 border border-white/20 text-xs font-bold text-white flex items-center gap-1.5 shrink-0 tap-scale"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                </svg>
+                <span>Sign Out</span>
+              </button>
+            </header>
+
+            <!-- Dedicated Full-Height Chatbot Layout -->
+            <div class="flex-1 flex flex-col min-h-0 bg-slate-50 animate-view">
+              <!-- Bot Header Strip -->
+              <div class="px-4 py-2.5 bg-blue-50 border-b border-blue-100 flex items-center gap-2.5 shrink-0">
+                <div class="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+                  </svg>
+                </div>
+                <div>
+                  <h2 class="text-xs font-bold text-blue-950">Workforce Enquiry Assistant</h2>
+                  <p class="text-[10px] text-emerald-600 font-semibold flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
+                    <span>Online &bull; Live Salary &amp; Attendance Lookup</span>
+                  </p>
+                </div>
+              </div>
+
+              <!-- Messages Feed -->
+              <div id="chat-messages-feed" class="flex-1 apk-scroll p-3.5 space-y-3">
+                ${messages
+                  .map(msg => {
+                    const isBot = msg.sender === 'bot';
+                    return `
+                      <div class="flex flex-col ${isBot ? 'items-start' : 'items-end'}">
+                        <div class="max-w-[85%] px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed whitespace-pre-line shadow-sm ${
+                          isBot
+                            ? 'bg-white text-slate-800 border border-slate-200/80 rounded-tl-sm'
+                            : 'bg-blue-600 text-white rounded-tr-sm font-medium'
+                        }">${escapeHTML(msg.text)}</div>
+                        <span class="text-[9px] text-slate-400 mt-1 px-1">${escapeHTML(msg.time)}</span>
+                      </div>
+                    `;
+                  })
+                  .join('')}
+              </div>
+
+              <!-- Quick Suggestion Chips -->
+              <div class="px-3 pt-2 pb-1.5 bg-white border-t border-slate-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+                ${suggestions
+                  .map(
+                    chip => `
+                    <button
+                      type="button"
+                      data-chat-chip="${escapeHTML(chip)}"
+                      class="px-3 py-1.5 rounded-full bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 text-[11px] font-bold whitespace-nowrap shrink-0 tap-scale"
+                    >
+                      ${escapeHTML(chip)}
+                    </button>
+                  `
+                  )
+                  .join('')}
+              </div>
+
+              <!-- Chat Input Form -->
+              <form id="chatbot-form" class="p-2.5 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0">
+                <input
+                  id="chatbot-input"
+                  type="text"
+                  autocomplete="off"
+                  placeholder="Ask about salary or attendance..."
+                  class="flex-1 min-h-[44px] px-3.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-medium text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                />
+                <button
+                  type="submit"
+                  aria-label="Send message"
+                  class="min-w-[46px] min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center shadow-sm tap-scale shrink-0"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                  </svg>
+                </button>
+              </form>
+            </div>
+
+            ${renderUserBottomNav(activeTab)}
+          `;
+        }
+
+        return `
+          <!-- Top User App Bar -->
+          <header class="bg-blue-600 text-white px-4 py-3.5 shadow-md shrink-0 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-blue-200">PlumberProvider Staff</p>
+              <h1 class="text-base font-extrabold truncate">${escapeHTML(user.name)}</h1>
+            </div>
+            <button
+              type="button"
+              id="sign-out-btn"
+              class="min-h-[40px] px-3.5 rounded-xl bg-white/15 hover:bg-white/25 active:bg-white/30 border border-white/20 text-xs font-bold text-white flex items-center gap-1.5 shrink-0 tap-scale"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+              </svg>
+              <span>Sign Out</span>
+            </button>
+          </header>
+
+          <!-- Scrollable User Menu Body -->
+          <div class="flex-1 apk-scroll p-4 bg-slate-50">
+            ${contentHTML}
+          </div>
+
+          ${renderUserBottomNav(activeTab)}
+        `;
+      }
+
+      function renderUserBottomNav(activeTab) {
+        const userMenus = [
+          {
+            id: 'attendance',
+            label: 'Attendance',
+            icon: `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>`
+          },
+          {
+            id: 'salary',
+            label: 'Salary',
+            icon: `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`
+          },
+          {
+            id: 'chatbot',
+            label: 'Enquiry Bot',
+            icon: `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>`
+          }
+        ];
+
+        return `
+          <nav class="bg-white border-t border-slate-200 px-2 py-1.5 grid grid-cols-3 gap-1.5 shrink-0 shadow-[0_-4px_12px_rgba(15,23,42,0.04)]" aria-label="User Navigation">
+            ${userMenus
+              .map(item => {
+                const active = activeTab === item.id;
+                return `
+                  <button
+                    type="button"
+                    data-user-tab="${item.id}"
+                    class="min-h-[54px] rounded-xl flex flex-col items-center justify-center gap-1 transition-all tap-scale ${
+                      active
+                        ? 'bg-blue-50 text-blue-700 font-extrabold'
+                        : 'text-slate-500 hover:text-slate-800 font-semibold'
+                    }"
+                  >
+                    <div class="${active ? 'text-blue-600' : 'text-slate-400'}">${item.icon}</div>
+                    <span class="text-[11px] leading-none">${item.label}</span>
+                  </button>
+                `;
+              })
+              .join('')}
+          </nav>
+        `;
+      }
+
+      /* =====================================================================
+         8. MAIN RENDER & EVENT BINDING
+         ===================================================================== */
+      function render() {
+        const root = document.getElementById('app-root');
+        if (!root) return;
+
+        // Reload fresh state from localStorage in case another tab modified it
+        store = loadStore();
+
+        const role = store.session.role;
+        if (role === 'admin') {
+          root.innerHTML = renderAdminDashboard();
+        } else if (role === 'user') {
+          const currentUser = getUserById(store.session.userId);
+          if (!currentUser) {
+            store.session = { role: null, userId: null };
+            saveStore(store);
+            root.innerHTML = renderLoginScreen();
+          } else if (currentUser.isRemoved) {
+            root.innerHTML = renderRemovedUserScreen();
+          } else {
+            root.innerHTML = renderUserDashboard(currentUser);
+          }
+        } else {
+          root.innerHTML = renderLoginScreen();
+        }
+
+        attachEvents();
+      }
+
+      function attachEvents() {
+        // Login screen events
+        const tabUserBtn = document.getElementById('tab-btn-user');
+        if (tabUserBtn) {
+          tabUserBtn.addEventListener('click', () => {
+            uiState.loginTab = 'user';
+            uiState.loginError = '';
+            render();
+          });
+        }
+
+        const tabAdminBtn = document.getElementById('tab-btn-admin');
+        if (tabAdminBtn) {
+          tabAdminBtn.addEventListener('click', () => {
+            uiState.loginTab = 'admin';
+            uiState.loginError = '';
+            render();
+          });
+        }
+
+        const togglePassBtn = document.getElementById('toggle-login-pass');
+        if (togglePassBtn) {
+          togglePassBtn.addEventListener('click', () => {
+            const nameVal = document.getElementById('login-name')?.value || '';
+            const passVal = document.getElementById('login-password')?.value || '';
+            uiState.showPassword = !uiState.showPassword;
+            render();
+            const restoredName = document.getElementById('login-name');
+            const restoredPass = document.getElementById('login-password');
+            if (restoredName) restoredName.value = nameVal;
+            if (restoredPass) restoredPass.value = passVal;
+          });
+        }
+
+        const loginForm = document.getElementById('login-form');
+        if (loginForm) {
+          loginForm.addEventListener('submit', handleLoginSubmit);
+        }
+
+        // Sign out button (Admin, Active User, Removed User)
+        const signOutBtn = document.getElementById('sign-out-btn');
+        if (signOutBtn) {
+          signOutBtn.addEventListener('click', handleSignOut);
+        }
+
+        // Admin bottom navigation tabs
+        document.querySelectorAll('[data-admin-tab]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            uiState.adminTab = btn.getAttribute('data-admin-tab');
+            render();
+          });
+        });
+
+        // Admin Tab 1: Add User Form
+        const addUserForm = document.getElementById('add-user-form');
+        if (addUserForm) {
+          addUserForm.addEventListener('submit', handleAddUser);
+        }
+
+        // Admin Tab 2: Attendance Date Picker & P/A Buttons
+        const attDatePicker = document.getElementById('attendance-date-picker');
+        if (attDatePicker) {
+          attDatePicker.addEventListener('change', e => {
+            uiState.attendanceDate = e.target.value || getTodayLocal();
+            render();
+          });
+        }
+
+        document.querySelectorAll('[data-att-user]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const userId = btn.getAttribute('data-att-user');
+            const status = btn.getAttribute('data-att-val');
+            handleMarkAttendance(userId, status);
+          });
+        });
+
+        // Admin Tab 3: Salary User Selection, Close & Save Form
+        document.querySelectorAll('[data-select-salary-user]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            uiState.selectedSalaryUserId = btn.getAttribute('data-select-salary-user');
+            uiState.salaryEntryDate = getTodayLocal();
+            render();
+            requestAnimationFrame(() => {
+              const panel = document.getElementById('salary-entry-panel');
+              if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            });
+          });
+        });
+
+        const closeSalaryPanelBtn = document.getElementById('close-salary-panel-btn');
+        if (closeSalaryPanelBtn) {
+          closeSalaryPanelBtn.addEventListener('click', () => {
+            uiState.selectedSalaryUserId = null;
+            render();
+          });
+        }
+
+        const salaryRecordForm = document.getElementById('salary-record-form');
+        if (salaryRecordForm) {
+          salaryRecordForm.addEventListener('submit', handleSaveSalaryRecord);
+        }
+
+        // Admin Tab 4: Remove User Buttons
+        document.querySelectorAll('[data-remove-user]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const userId = btn.getAttribute('data-remove-user');
+            handleRemoveUser(userId);
+          });
+        });
+
+        // User bottom navigation tabs
+        document.querySelectorAll('[data-user-tab]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            uiState.userTab = btn.getAttribute('data-user-tab');
+            render();
+            if (uiState.userTab === 'chatbot') {
+              requestAnimationFrame(() => {
+                const feed = document.getElementById('chat-messages-feed');
+                if (feed) feed.scrollTop = feed.scrollHeight;
+              });
+            }
+          });
+        });
+
+        // User Chatbot Form & Suggestion Chips
+        const chatbotForm = document.getElementById('chatbot-form');
+        if (chatbotForm) {
+          chatbotForm.addEventListener('submit', e => {
+            e.preventDefault();
+            const currentUser = getUserById(store.session.userId);
+            const input = document.getElementById('chatbot-input');
+            if (currentUser && input && input.value.trim()) {
+              handleSendChat(currentUser, input.value);
+            }
+          });
+        }
+
+        document.querySelectorAll('[data-chat-chip]').forEach(chip => {
+          chip.addEventListener('click', () => {
+            const currentUser = getUserById(store.session.userId);
+            const question = chip.getAttribute('data-chat-chip');
+            if (currentUser && question) {
+              handleSendChat(currentUser, question);
+            }
+          });
+        });
+      }
+
+      // Cross-tab storage sync (if Admin removes a user while User is open in another tab)
+      window.addEventListener('storage', event => {
+        if (event.key === STORAGE_KEY) {
+          render();
+        }
+      });
+
+      // Initial boot
+      render();
+    })();
+  </script>
+</body>
+</html>
